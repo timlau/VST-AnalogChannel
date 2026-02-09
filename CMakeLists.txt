@@ -130,9 +130,7 @@ source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR}/Source FILES
 include(GNUInstallDirs)
 
 if(ANALOGCHANNEL_STANDALONE)
-    install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/AnalogChannel_artefacts/Standalone/AnalogChannel"
-            DESTINATION "${CMAKE_INSTALL_BINDIR}"
-            OPTIONAL)
+    install(TARGETS ${PROJECT_NAME}_Standalone DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 
 # Install the native Juce plugins
