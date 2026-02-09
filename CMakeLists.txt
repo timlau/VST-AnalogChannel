@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 option(ANALOGCHANNEL_STANDALONE "Build the standalone target alongside VST3" ON)
+option(COPY_AFTER_BUILD "Copy the plugin after build" ON)
 
 #------------------------------------------------------------------------------
 # JUCE dependency
@@ -23,6 +24,9 @@ else()
     endif()
 endif()
 
+include(cmake/CPM.cmake)
+CPMAddPackage("gh:/free-audio/clap-juce-extensions#main")
+
 #------------------------------------------------------------------------------
 # Resources embedded as BinaryData (matches the .jucer resources)
 #------------------------------------------------------------------------------
@@ -36,6 +40,10 @@ set(ANALOGCHANNEL_FORMATS VST3)
 if(ANALOGCHANNEL_STANDALONE)
     list(APPEND ANALOGCHANNEL_FORMATS Standalone)
 endif()
+if(LINUX)
+    list(APPEND ANALOGCHANNEL_FORMATS LV2)
+endif()
+
 
 #------------------------------------------------------------------------------
 # Plugin target
@@ -53,10 +61,15 @@ juce_add_plugin(AnalogChannel
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     VST3_CATEGORIES "Distortion;Dynamics;EQ;Filter;Fx;Stereo;Tools"
-    COPY_PLUGIN_AFTER_BUILD TRUE
+    COPY_PLUGIN_AFTER_BUILD ${COPY_AFTER_BUILD}
     VST3_COPY_DIR "${CMAKE_BINARY_DIR}/AnalogChannel_artefacts/VST3"
     VERSION ${PROJECT_VERSION}
+    LV2URI "https://github.com/FilTer87/VST-AnalogChannel"
 )
+
+clap_juce_extensions_plugin(TARGET ${PROJECT_NAME}
+    CLAP_ID "com.kuramasound.analogchannel"
+    CLAP_FEATURES audio-effect utility)
 
 juce_generate_juce_header(AnalogChannel)
 
@@ -116,15 +129,21 @@ source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR}/Source FILES
 #------------------------------------------------------------------------------
 include(GNUInstallDirs)
 
-set(ANALOGCHANNEL_VST3_DIR "${CMAKE_CURRENT_BINARY_DIR}/AnalogChannel_artefacts/VST3")
-install(DIRECTORY "${ANALOGCHANNEL_VST3_DIR}/AnalogChannel.vst3"
-        DESTINATION "${CMAKE_INSTALL_LIBDIR}/vst3"
-        OPTIONAL)
-
 if(ANALOGCHANNEL_STANDALONE)
     install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/AnalogChannel_artefacts/Standalone/AnalogChannel"
             DESTINATION "${CMAKE_INSTALL_BINDIR}"
             OPTIONAL)
 endif()
 
+# Install the native Juce plugins
+foreach(format VST3 LV2)
+    if(TARGET ${PROJECT_NAME}_${format})
+        get_target_property(output ${PROJECT_NAME}_${format} JUCE_PLUGIN_ARTEFACT_FILE)
+        install(DIRECTORY ${output} DESTINATION ${CMAKE_INSTALL_LIBDIR}/$<LOWER_CASE:${format}>)
+    endif()
+endforeach()
 
+# Install the CLAP plugin
+if(TARGET ${PROJECT_NAME}_CLAP)
+    install(TARGETS ${PROJECT_NAME}_CLAP DESTINATION ${CMAKE_INSTALL_LIBDIR}/clap)
+endif()

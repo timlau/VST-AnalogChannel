@@ -113,3 +113,5 @@ cmake-build-*/
 # - README.md
 # - AnalogChannel.jucer
 # - .gitignore (this file)
+
+BUILDROOT/
